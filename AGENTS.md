@@ -13,12 +13,12 @@ All scripts are standalone bash -- no build system, no package manager, no frame
 
 ## Hardware constraint
 
-The target machine has **8 GB unified memory** (Apple Silicon). This is the single most important design constraint:
+This runs on Apple Silicon with **limited unified memory** shared between CPU, GPU, and OS. The key design constraint: models must fit in RAM without swapping.
 
-- Models must fit in ~5-6 GB alongside the OS
-- Only small/quantized models are practical (Q4_K_M or smaller for anything above 2B params)
-- Never suggest models larger than ~4 GB on disk
+- Assume ~60-70% of total RAM is available for models (the rest is OS + apps)
+- Prefer quantized models (Q4_K_M or smaller for anything above 2B params)
 - When choosing between model quality and fitting in memory, choose fitting in memory
+- Check available memory with `sysctl hw.memsize` before suggesting larger models
 
 ## Architecture rules
 
@@ -62,7 +62,7 @@ There's no test suite. Verify changes by running the script and checking the out
 ### Common pitfalls
 
 - **Model swapping kills performance.** If a script uses both SD and Ollama models, they compete for memory. `iterate-sprite.sh` handles this by running them sequentially (generate, then judge) rather than concurrently.
-- **SDXL Turbo is 3.8 GB on disk** despite older docs saying ~2.5 GB. It's tight on 8 GB machines.
+- **SDXL Turbo is 3.8 GB on disk** despite older docs saying ~2.5 GB. It's tight on low-memory machines.
 - **Ollama API returns nanoseconds**, not seconds or milliseconds. Divide by 1e9.
 - **`stream: false` is required** when parsing Ollama JSON responses with `python3 -c`. Streaming returns multiple JSON objects.
 - **The `--raw` flag** bypasses style prefixes. Without it, prompts get wrapped with style-specific prefixes and negative prompts.

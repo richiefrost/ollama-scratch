@@ -2,7 +2,7 @@
 
 Bash scripts for local AI inference on Apple Silicon. LLM benchmarking via Ollama, image generation via stable-diffusion.cpp with Metal acceleration.
 
-Built for a MacBook Air M2 with 8 GB RAM -- models must be small/quantized to fit in memory alongside the OS (~5-6 GB available).
+Uses quantized GGUF models sized to run comfortably on machines with limited unified memory. Check your available RAM with `sysctl hw.memsize` -- models plus the OS need to fit without swapping.
 
 ## Prerequisites
 

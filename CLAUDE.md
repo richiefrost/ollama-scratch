@@ -31,4 +31,4 @@ ollama pull llama3.2:3b          # Text model for iterate-sprite
 - Run the script after changes to verify -- there are no automated tests
 - Use `--max-tries 2` with `iterate-sprite.sh` for quick validation
 - Keep scripts self-contained bash; see AGENTS.md for architecture rules
-- The 8 GB memory constraint is non-negotiable; see AGENTS.md for details
+- Models must fit in RAM without swapping; see AGENTS.md for memory guidelines

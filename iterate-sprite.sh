@@ -102,31 +102,27 @@ get_tweaks() {
     local current_prompt="$2"
     local style="$3"
     local description="$4"
+    local original_prompt="$5"
 
     local tmpfile
     tmpfile=$(mktemp)
     python3 -c "
-import json, base64, sys
-with open(sys.argv[5], 'rb') as f:
-    b64 = base64.b64encode(f.read()).decode()
+import json, sys
 payload = {
     'model': sys.argv[1],
-    'messages': [{
-        'role': 'user',
-        'content': (
-            'This image was generated with the prompt: ' + json.dumps(sys.argv[2])
-            + ' in ' + sys.argv[3] + ' style.\n'
-            'The vision model described it as: ' + json.dumps(sys.argv[4]) + '\n\n'
-            'Suggest a better prompt to get the image closer to the original request. '
-            'Reply ONLY with the improved prompt text, nothing else. '
-            'Keep it concise. Do not include style keywords.'
-        ),
-        'images': [b64]
-    }],
+    'messages': [
+        {'role': 'system', 'content': 'You are a stable diffusion prompt engineer. Given a failed generation attempt, suggest a better prompt. Reply with ONLY the improved prompt text, nothing else. Keep it concise. Do not include style keywords like pixel art.'},
+        {'role': 'user', 'content': (
+            'I want to generate: ' + json.dumps(sys.argv[2]) + '\n'
+            'I tried the prompt: ' + json.dumps(sys.argv[3]) + '\n'
+            'But the result looked like: ' + json.dumps(sys.argv[4]) + '\n\n'
+            'Suggest a better prompt that will produce: ' + json.dumps(sys.argv[2])
+        )}
+    ],
     'stream': False
 }
-json.dump(payload, open(sys.argv[6], 'w'))
-" "$VISION_MODEL" "$current_prompt" "$style" "$description" "$image_path" "$tmpfile"
+json.dump(payload, open(sys.argv[5], 'w'))
+" "$TEXT_MODEL" "$original_prompt" "$current_prompt" "$description" "$tmpfile"
 
     local response
     response=$(curl -s "$OLLAMA_URL/api/chat" -d @"$tmpfile")
@@ -211,7 +207,7 @@ for attempt in $(seq 1 "$MAX_TRIES"); do
     if [ "$attempt" -lt "$MAX_TRIES" ]; then
         echo ""
         echo "Getting prompt suggestions..."
-        TWEAKED=$(get_tweaks "$OUTPUT" "$CURRENT_PROMPT" "$STYLE" "$DESCRIPTION")
+        TWEAKED=$(get_tweaks "$OUTPUT" "$CURRENT_PROMPT" "$STYLE" "$DESCRIPTION" "$PROMPT")
         echo "Suggested: $TWEAKED"
         CURRENT_PROMPT="$TWEAKED"
     fi
